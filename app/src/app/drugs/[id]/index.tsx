@@ -11,6 +11,7 @@ import { useAsync } from '../../../hooks/useAsync';
 import { useAppStore } from '../../../store/AppStore';
 import { BackgroundGlow } from '../../../components/art';
 import { fonts, glass, radius, shadow, useTheme } from '../../../theme/theme';
+import { orderSections, relatedSentences } from '../../../profile';
 import type { SectionKey } from '../../../types';
 import { toBullets } from '../../../utils';
 
@@ -32,17 +33,25 @@ export default function DrugDetailScreen() {
   const router = useRouter();
   const store = useAppStore();
   const drug = useAsync(() => api.getDrug(id), [id]);
-  const [tab, setTab] = useState<Tab>('official');
+  // '쉽게 이해하기'를 고른 사람에게는 AI 쉬운 설명을 먼저 보여준다
+  const { profile, ready } = store;
+  const [tab, setTab] = useState<Tab>(profile.infoStyle === 'easy' ? 'easy' : 'official');
   // AI 설명은 'AI 쉽게 설명' 탭을 처음 열 때 불러온다 (안 보면 AI를 부르지 않음).
   // 한 번 연 뒤에는 공식 정보 탭으로 돌아가도 결과를 그대로 둔다.
   const [wantExplain, setWantExplain] = useState(false);
+  useEffect(() => setWantExplain(false), [id]);
   useEffect(() => {
     if (tab !== 'official') setWantExplain(true);
-  }, [tab]);
-  useEffect(() => setWantExplain(false), [id]);
+  }, [tab, id]);
   const explain = useAsync(() => api.explainDrug(id), [id], !!drug.data && wantExplain);
 
-  const [open, setOpen] = useState<Set<SectionKey>>(() => new Set(['efficacy']));
+  const [open, setOpen] = useState<Set<SectionKey>>(() => new Set(profile.interests));
+  // 주소로 바로 들어오면 저장된 내 정보가 화면보다 늦게 읽힌다 → 읽힌 뒤에 한 번 맞춘다
+  useEffect(() => {
+    if (!ready) return;
+    setTab(profile.infoStyle === 'easy' ? 'easy' : 'official');
+    setOpen(new Set(profile.interests));
+  }, [ready, profile.infoStyle, profile.interests]);
   const [focus, setFocus] = useState<{ key: SectionKey; quote: string }>();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const sectionY = useRef<Partial<Record<SectionKey, number>>>({});
@@ -62,6 +71,7 @@ export default function DrugDetailScreen() {
     );
 
   const d = drug.data;
+  const related = relatedSentences(d, profile);
   const fav = store.favorites.has(d.id);
   const inMedList = store.medList.has(d.id);
 
@@ -142,6 +152,40 @@ export default function DrugDetailScreen() {
           )}
           <SourceInfo source={d.source} />
 
+          <Button label="요약 이미지로 보기" icon="image" variant="lime" block href={{ pathname: '/drugs/[id]/summary', params: { id: d.id } }} />
+
+          {/* 내 정보(온보딩)와 관련된 공식 문장. 판단하지 않고 원문을 찾아 보여주기만 한다 */}
+          {related.length > 0 && (
+            <Card style={{ padding: 18, gap: 14, borderRadius: radius.lg }}>
+              <View style={{ gap: 2 }}>
+                <T v="h3">내 정보와 관련된 공식 문장</T>
+                <T v="small" color={c.muted}>
+                  내가 고른 상태·연령이 언급된 문장을 원문에서 찾았어요.
+                </T>
+              </View>
+              {related.map((g) => (
+                <View key={g.label} style={{ gap: 6 }}>
+                  <View style={{ alignSelf: 'flex-start', backgroundColor: g.lines.length ? c.warnSoft : c.surface2, borderRadius: radius.pill, paddingVertical: 3, paddingHorizontal: 10 }}>
+                    <T v="label" color={g.lines.length ? c.warn : c.muted}>
+                      {g.label}
+                    </T>
+                  </View>
+                  {g.lines.length === 0 ? (
+                    <T v="small" color={c.muted}>
+                      공식 정보에서 관련 문장을 찾지 못했어요. 괜찮다는 뜻은 아니니 의사·약사에게 확인하세요.
+                    </T>
+                  ) : (
+                    g.lines.map((l) => (
+                      <T key={l.section + l.text} v="small" color={c.text2}>
+                        <Highlight text={l.text} quotes={[l.hit]} active={l.hit} /> ({l.section})
+                      </T>
+                    ))
+                  )}
+                </View>
+              ))}
+            </Card>
+          )}
+
           {/* 탭 */}
           <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="tablist">
             {(
@@ -171,7 +215,7 @@ export default function DrugDetailScreen() {
             onLayout={(e) => (listY.current = e.nativeEvent.layout.y)}
             style={{ gap: 10 }}
           >
-            {d.sections.map((s, i) => {
+            {orderSections(d.sections, profile.interests).map((s) => {
               const isOpen = open.has(s.key);
               const exp = explain.data?.find((e) => e.sectionKey === s.key);
               const important = s.key === 'warning' || s.key === 'interaction';

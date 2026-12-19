@@ -98,6 +98,7 @@ export function SearchBar({
   initialValue = '',
   onSearch,
   onClear,
+  onCamera,
   placeholder = '의약품명을 검색해 보세요. (예: 타이레놀)',
   autoFocus,
   variant = 'plain',
@@ -105,6 +106,8 @@ export function SearchBar({
   initialValue?: string;
   onSearch: (q: string) => void;
   onClear?: () => void;
+  /** 넣으면 카메라 버튼이 보인다 (사진으로 검색) */
+  onCamera?: () => void;
   placeholder?: string;
   autoFocus?: boolean;
   variant?: 'hero' | 'plain';
@@ -153,6 +156,11 @@ export function SearchBar({
           style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.surface2 }}
         >
           <Icon name="close" size={16} color={c.text2} />
+        </Pressable>
+      )}
+      {onCamera && (
+        <Pressable accessibilityRole="button" accessibilityLabel="사진으로 검색" onPress={onCamera} style={{ width: 40, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="camera" size={24} color={c.primaryStrong} />
         </Pressable>
       )}
       {variant === 'hero' && (

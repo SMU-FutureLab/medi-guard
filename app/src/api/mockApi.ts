@@ -71,4 +71,10 @@ export const mockApi: MediGuardApi = {
     }));
     return { pairs, checkedAt: new Date().toISOString() };
   },
+
+  // 예시 모드에는 AI가 없어서 사진을 분석하지 않고 항상 같은 예시를 돌려준다 (화면에 예시라고 표시됨)
+  async recognizePhoto() {
+    await delay(1800);
+    return { names: ['타이레놀정'], drugs: [toSummary(findDrug('tylenol-500'))], example: true };
+  },
 };

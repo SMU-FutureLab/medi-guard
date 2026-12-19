@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { DEFAULT_PROFILE, type Profile } from '../profile';
 import type { DrugSummary } from '../types';
 
-// 이 기기에만 저장되는 사용자 데이터: 함께 확인할 약, 관심 의약품, 조회 기록
+// 이 기기에만 저장되는 사용자 데이터: 함께 확인할 약, 관심 의약품, 조회 기록, 내 정보(온보딩)
 // 로그인 기능이 생기면 백엔드 저장으로 바꾸면 된다.
 
 export interface HistoryEntry {
@@ -27,6 +28,8 @@ interface AppStoreValue {
   recordView: (drug: DrugSummary) => void;
   removeHistory: (id: string) => void;
   clearHistory: () => void;
+  profile: Profile;
+  setProfile: (p: Profile) => void;
 }
 
 const MAX_HISTORY = 30;
@@ -85,10 +88,11 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [medItems, setMedItems, l1] = usePersisted<DrugSummary[]>('mediguard.medList', []);
   const [favItems, setFavItems, l2] = usePersisted<DrugSummary[]>('mediguard.favorites', []);
   const [history, setHistory, l3] = usePersisted<HistoryEntry[]>('mediguard.history', []);
+  const [profile, setProfile, l4] = usePersisted<Profile>('mediguard.profile', DEFAULT_PROFILE);
 
   const value = useMemo<AppStoreValue>(
     () => ({
-      ready: l1 && l2 && l3,
+      ready: l1 && l2 && l3 && l4,
       medList: makeList(medItems, setMedItems),
       favorites: makeList(favItems, setFavItems),
       history,
@@ -101,8 +105,10 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         ),
       removeHistory: (id) => setHistory((prev) => prev.filter((h) => h.drug.id !== id)),
       clearHistory: () => setHistory([]),
+      profile,
+      setProfile,
     }),
-    [medItems, favItems, history, setMedItems, setFavItems, setHistory, l1, l2, l3],
+    [medItems, favItems, history, profile, setMedItems, setFavItems, setHistory, setProfile, l1, l2, l3, l4],
   );
 
   return <AppStoreContext.Provider value={value}>{children}</AppStoreContext.Provider>;

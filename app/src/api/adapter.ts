@@ -20,6 +20,12 @@ export interface BeSearchResponse {
   items: BeMedicineItem[];
 }
 
+/** POST /api/v1/medicines/recognize */
+export interface BeRecognizeResponse {
+  recognized_names: string[];
+  items: BeMedicineItem[];
+}
+
 export interface BeContent {
   content_id: number;
   /** EFFICACY | USAGE | WARNING | PRECAUTION | INTERACTION | SIDE_EFFECT | STORAGE */

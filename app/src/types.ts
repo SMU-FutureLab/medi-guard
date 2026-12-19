@@ -96,6 +96,16 @@ export interface AskResponse {
   notice?: string;
 }
 
+/** 사진에서 약 찾기 결과 */
+export interface PhotoMatch {
+  /** 사진에서 읽은 제품명 (못 읽었으면 빈 배열) */
+  names: string[];
+  /** 읽은 이름으로 찾은 의약품 후보 (가장 비슷한 것부터) */
+  drugs: DrugSummary[];
+  /** 예시 데이터 모드: 사진을 실제로 분석하지 않은 결과 */
+  example?: boolean;
+}
+
 export type InteractionType = '병용금기' | '동일성분중복';
 
 export interface InteractionPair {

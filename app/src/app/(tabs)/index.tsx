@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { SUGGESTIONS } from '../../api/client';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { GradientPanel, Mascot, RoundButton } from '../../components/art';
@@ -13,8 +13,12 @@ import { fonts, glass, radius, shadow, useTheme } from '../../theme/theme';
 export default function HomeScreen() {
   const { c } = useTheme();
   const router = useRouter();
-  const { history, favorites } = useAppStore();
+  const { history, favorites, profile, ready } = useAppStore();
   const search = (q: string) => router.push({ pathname: '/search', params: { q } });
+
+  // 앱을 처음 열었으면 온보딩부터 (저장된 값을 읽기 전에는 빈 화면)
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!profile.done) return <Redirect href="/onboarding" />;
 
   return (
     <Screen
@@ -65,7 +69,7 @@ export default function HomeScreen() {
       </GradientPanel>
 
       {/* 배너 바로 아래 검색창 */}
-      <SearchBar variant="hero" onSearch={search} placeholder="약 이름을 검색해 보세요" />
+      <SearchBar variant="hero" onSearch={search} onCamera={() => router.push('/scan')} placeholder="약 이름을 검색해 보세요" />
 
       {/* 숫자 카드 2개 */}
       <Row gap={12} style={{ alignItems: 'stretch' }}>

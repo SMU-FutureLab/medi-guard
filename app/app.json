@@ -45,6 +45,22 @@
             "backgroundColor": "#0C110E"
           }
         }
+      ],
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "약 포장을 찍어 의약품을 찾기 위해 카메라를 사용해요.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "앨범의 약 사진으로 의약품을 찾기 위해 사진을 사용해요.",
+          "microphonePermission": false
+        }
       ]
     ],
     "scheme": "mediguard",

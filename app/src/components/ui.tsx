@@ -8,6 +8,7 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -18,8 +19,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts, glass, radius, shadow, useTheme } from '../theme/theme';
+import { TEXT_SCALE } from '../profile';
+import { useAppStore } from '../store/AppStore';
 import type { Source } from '../types';
 import { PILL_PHOTO_BG, imageSource } from '../api/images';
+import { wrapName } from '../utils';
 import { BackgroundGlow, Mascot, RoundButton } from './art';
 import { TopTabs } from './TopTabs';
 import { Footer } from './Footer';
@@ -50,15 +54,28 @@ export function T({
   ...rest
 }: TextProps & { v?: Variant; color?: string; style?: StyleProp<TextStyle> }) {
   const { c } = useTheme();
+  // 온보딩·마이에서 고른 글자 크기 (보통 1배 / 크게 1.15배 / 아주 크게 1.3배)
+  const scale = TEXT_SCALE[useAppStore().profile.textSize];
   const isHeading = HEADINGS.includes(v);
   // 제목·굵은 글씨는 Pretendard Bold, 작은 라벨은 SemiBold, 본문은 Regular
   const fontFamily = isHeading || v === 'bodyBold' ? fonts.bold : v === 'label' ? fonts.semibold : fonts.regular;
   return (
     // 아이폰: 한글을 단어 단위로 줄바꿈
-    <Text lineBreakStrategyIOS="hangul-word" style={[VARIANTS[v], { fontFamily, color: color ?? (v === 'label' ? c.muted : c.text) }, style]} {...rest}>
+    <Text lineBreakStrategyIOS="hangul-word" style={scaled([VARIANTS[v], { fontFamily, color: color ?? (v === 'label' ? c.muted : c.text) }, style], scale)} {...rest}>
       {children}
     </Text>
   );
+}
+
+/** 글자 크기와 줄 높이에 배율을 곱한다 */
+function scaled(style: StyleProp<TextStyle>, scale: number): StyleProp<TextStyle> {
+  if (scale === 1) return style;
+  const s: TextStyle = StyleSheet.flatten(style) ?? {};
+  return {
+    ...s,
+    ...(s.fontSize ? { fontSize: Math.round(s.fontSize * scale) } : {}),
+    ...(s.lineHeight ? { lineHeight: Math.round(s.lineHeight * scale) } : {}),
+  };
 }
 
 /* ───────── 화면 틀 ───────── */
@@ -178,8 +195,8 @@ export function PageTop({ title, right, center = false, image }: { title: string
           <Image source={src} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel={`${title} 사진`} />
         </View>
       ) : null}
-      <T v={center ? 'h3' : 'h2'} style={{ flex: 1, textAlign: center ? 'center' : 'left' }} numberOfLines={2}>
-        {title}
+      <T v={center ? 'h3' : 'h2'} style={{ flex: 1, minWidth: 0, textAlign: center ? 'center' : 'left' }} numberOfLines={2}>
+        {wrapName(title)}
       </T>
       {right ?? (center ? <View style={{ width: 44 }} /> : null)}
     </View>

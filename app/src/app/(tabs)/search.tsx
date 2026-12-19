@@ -34,6 +34,7 @@ export default function SearchScreen() {
         onClear={() => router.setParams({ q: '' })}
         placeholder="약 이름 또는 성분명"
         autoFocus={!query}
+        onCamera={() => router.push('/scan')}
       />
 
       {/* 추천 검색어 */}

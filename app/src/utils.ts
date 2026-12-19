@@ -30,3 +30,6 @@ export const toBullets = (text: string) =>
     .split(/\n+|(?<=[.!?])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
+
+/** 긴 약 이름이 '타이레놀정 / 500밀리그람'처럼 숫자 앞에서 줄이 바뀔 수 있게 한다 (보이지 않는 글자를 넣음) */
+export const wrapName = (name: string) => name.replace(/([가-힣])(\d)/g, '$1\u200b$2');

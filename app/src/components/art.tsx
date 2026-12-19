@@ -134,7 +134,7 @@ export function RoundButton({
 export function BackgroundGlow() {
   const { c } = useTheme();
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' }}>
       <LinearGradient
         colors={[c.bgGlow, c.bg, c.bgEnd]}
         locations={[0, 0.45, 1]}

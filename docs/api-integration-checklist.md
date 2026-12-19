@@ -252,3 +252,17 @@ EXPO_PUBLIC_API_BASE_URL=http://localhost:8811
 
 ### 참고: 실제 DB에 들어 있는 약
 - 2026-11-23 기준 타이레놀 계열 7종만 확인됨 (게보린·이트라코나졸·심바스타틴은 0건). 홈·검색의 추천 검색어는 예시 데이터 기준이라, 실제 서버로 시연할 땐 DB에 약을 더 넣거나 추천 검색어를 바꿔야 함.
+
+## 사진으로 약 찾기 (2026-12-19 추가, 백엔드 브랜치 `feat/photo-search`)
+
+`POST /api/v1/medicines/recognize`
+
+요청: `{ "image_base64": "<JPEG base64>", "mime_type": "image/jpeg" }` (앱이 긴 변 1280px로 줄여서 보냄)
+
+응답: `{ "recognized_names": ["타이레놀정 500mg"], "items": [{ "item_seq", "item_name", "entp_name", "item_image" }] }`
+
+- Gemini는 포장에 적힌 제품명만 읽고, 약 정보는 DB에서 찾는다. DB에 없는 약은 `items: []` (200).
+- 사진은 서버에 저장하지 않는다. 새로 설치할 패키지·DB 변경·환경변수는 없다 (기존 `GEMINI_API_KEY` 사용).
+- 오류: 400 사진을 읽을 수 없음 / 422 형식 오류 / 502 AI 호출 실패
+- [ ] 파트너 서버에서 `python -m pytest` 통과 확인
+- [ ] 실제 약 포장 사진으로 확인

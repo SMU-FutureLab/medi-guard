@@ -41,8 +41,11 @@ export default function RootLayout() {
         <StatusBar style={dark ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="onboarding" />
+          <Stack.Screen name="scan" />
           <Stack.Screen name="drugs/[id]/index" />
           <Stack.Screen name="drugs/[id]/ai" />
+          <Stack.Screen name="drugs/[id]/summary" />
           <Stack.Screen name="interactions" />
           <Stack.Screen name="favorites" />
           <Stack.Screen name="history" />

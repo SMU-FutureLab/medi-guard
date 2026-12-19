@@ -5,6 +5,7 @@ import type {
   DrugDetail,
   DrugSummary,
   InteractionResult,
+  PhotoMatch,
   SectionExplanation,
   SectionKey,
 } from '../types';
@@ -13,9 +14,11 @@ import {
   errorMessage,
   toAskResponse,
   toDrugDetail,
+  toDrugSummary,
   toSearchResults,
   type BeExplanationResponse,
   type BeMedicineDetail,
+  type BeRecognizeResponse,
   type BeSearchResponse,
 } from './adapter';
 import { ApiError } from './errors';
@@ -52,6 +55,8 @@ export interface MediGuardApi {
   explainDrug(id: string): Promise<SectionExplanation[]>;
   ask(id: string, question: string): Promise<AskResponse>;
   checkInteractions(drugIds: string[]): Promise<InteractionResult>;
+  /** 약 포장 사진(JPEG, base64)에서 이름을 읽어 의약품을 찾는다 */
+  recognizePhoto(jpegBase64: string): Promise<PhotoMatch>;
 }
 
 /** 백엔드 질문 API (POST /api/v1/explanations) */
@@ -87,6 +92,21 @@ const realApi: MediGuardApi = {
   // 백엔드에 DUR(병용금기·성분중복) API가 아직 없음
   checkInteractions: async () => {
     throw new ApiError('함께 먹는 약 확인 기능은 아직 준비 중이에요. 여러 약을 함께 먹는다면 약사에게 확인해 주세요.', 501);
+  },
+
+  recognizePhoto: async (jpegBase64) => {
+    try {
+      const res = await request<BeRecognizeResponse>('/api/v1/medicines/recognize', {
+        method: 'POST',
+        body: JSON.stringify({ image_base64: jpegBase64, mime_type: 'image/jpeg' }),
+      });
+      return { names: res.recognized_names, drugs: res.items.map(toDrugSummary) };
+    } catch (e) {
+      // 사진 인식 API가 아직 없는 서버
+      if (e instanceof ApiError && (e.status === 404 || e.status === 405))
+        throw new ApiError('지금 연결된 서버는 사진 검색을 지원하지 않아요. 약 이름으로 검색해 주세요.', e.status);
+      throw e;
+    }
   },
 };
 

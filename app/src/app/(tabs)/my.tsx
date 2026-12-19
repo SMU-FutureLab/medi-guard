@@ -19,6 +19,7 @@ export default function MyScreen() {
   ];
 
   const rows: { href: Href; icon: IconName; label: string }[] = [
+    { href: '/onboarding?edit=1', icon: 'user', label: '내 정보 설정' },
     { href: '/history', icon: 'clock', label: '최근 본 의약품' },
     { href: '/about', icon: 'info', label: '서비스 안내' },
     { href: '/faq', icon: 'help', label: '자주 묻는 질문 (FAQ)' },
