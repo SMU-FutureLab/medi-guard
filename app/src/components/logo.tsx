@@ -43,8 +43,10 @@ export function LogoBadge({ size = 44 }: { size?: number }) {
 }
 
 /** 'MediGuard' 글자 (Medi는 진한색, Guard는 초록) */
-export function Wordmark({ size = 20, onDark = false }: { size?: number; onDark?: boolean }) {
-  const { c, dark } = useTheme();
+export function Wordmark({ size = 20, onDark = false, onWhite = false }: { size?: number; onDark?: boolean; /** 다크 모드에서도 항상 흰 바탕인 곳 (인쇄용 이미지) */ onWhite?: boolean }) {
+  const theme = useTheme();
+  const { c } = theme;
+  const dark = theme.dark && !onWhite;
   const ink = onDark || dark ? c.text : LOGO.ink;
   return (
     <Text style={{ fontFamily: 'Nunito_800ExtraBold', fontSize: size, letterSpacing: -0.3, color: onDark ? '#ffffff' : ink }} accessibilityLabel="MediGuard">
@@ -55,11 +57,11 @@ export function Wordmark({ size = 20, onDark = false }: { size?: number; onDark?
 }
 
 /** 마크 + 글자 가로 배치 (헤더용) */
-export function LogoLockup({ height = 30, onDark = false }: { height?: number; onDark?: boolean }) {
+export function LogoLockup({ height = 30, onDark = false, onWhite = false }: { height?: number; onDark?: boolean; onWhite?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: height * 0.3 }}>
       <LogoMark height={height} />
-      <Wordmark size={height * 0.66} onDark={onDark} />
+      <Wordmark size={height * 0.66} onDark={onDark} onWhite={onWhite} />
     </View>
   );
 }

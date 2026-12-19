@@ -2,7 +2,7 @@
 // 글자와 아이콘은 앱이 직접 그린다 (AI 그림이 아니라서 글자가 틀리지 않는다).
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Image, Text, View, type TextStyle } from 'react-native';
+import { Image, Platform, Text, View, type TextStyle } from 'react-native';
 import { api } from '../../../api/client';
 import { PILL_PHOTO_BG, imageSource } from '../../../api/images';
 import { ingredientLine } from '../../../components/drug';
@@ -39,13 +39,16 @@ export default function SummaryScreen() {
   const poster = useRef<ComponentRef<typeof View>>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
+  /** 파일로 저장할 수 없는 환경에서 화면에 띄우는 완성 이미지 */
+  const [image, setImage] = useState<string>();
 
   const run = async (action: ExportAction) => {
     if (!drug.data || busy) return;
     setBusy(true);
     setError(undefined);
     try {
-      await exportPoster(poster, action, `${drug.data.name.replace(/[\\/:*?"<>|]/g, '')} 요약`);
+      const made = await exportPoster(poster, action, `${drug.data.name.replace(/[\\/:*?"<>|]/g, '')} 요약`);
+      setImage(made);
     } catch {
       setError(new Error('이미지를 만들지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
@@ -68,6 +71,14 @@ export default function SummaryScreen() {
             </View>
           </View>
           {error && <ErrorBox error={error} />}
+          {image && (
+            <View style={{ gap: 10, alignItems: 'center', backgroundColor: c.mint, borderRadius: 24, padding: 16 }}>
+              <T v="bodyBold" style={{ textAlign: 'center' }}>
+                {'이미지가 완성됐어요.\n길게 누르거나 마우스 오른쪽 버튼을 눌러 저장하세요.'}
+              </T>
+              <Image source={{ uri: image }} resizeMode="contain" accessibilityLabel="완성된 요약 이미지" style={{ width: '100%', height: 520 }} />
+            </View>
+          )}
           <View style={{ gap: 10 }}>
             {EXPORT_ACTIONS.map((a, i) => (
               <Button
@@ -75,7 +86,7 @@ export default function SummaryScreen() {
                 block
                 variant={i === 0 ? 'primary' : 'ghost'}
                 icon={ACTIONS[a].icon}
-                label={busy && i === 0 ? '이미지를 만들고 있어요…' : EXPORT_ACTIONS.length === 1 ? '저장·공유·인쇄하기' : ACTIONS[a].label}
+                label={busy && i === 0 ? '이미지를 만들고 있어요…' : Platform.OS !== 'web' ? '저장·공유·인쇄하기' : ACTIONS[a].label}
                 disabled={busy}
                 onPress={() => run(a)}
               />
@@ -184,7 +195,7 @@ function Poster({ drug }: { drug: DrugDetail }) {
             <P size={11} color={SUB} style={{ flex: 1 }}>
               {`출처: ${drug.source.name}\n${date} 조회`}
             </P>
-            <LogoLockup height={20} />
+            <LogoLockup height={20} onWhite />
           </Row>
         </View>
       </View>

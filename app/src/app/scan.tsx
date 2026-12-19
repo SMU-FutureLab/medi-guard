@@ -9,6 +9,7 @@ import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { USE_MOCK, api } from '../api/client';
 import { DrugTags, Thumb, ingredientLine } from '../components/drug';
+import { EMBEDDED } from '../embedded';
 import { Icon, type IconName } from '../components/Icon';
 import { Button, Card, Disclaimer, Empty, ErrorBox, PageTop, Row, Screen, SourceInfo, T } from '../components/ui';
 import { useAppStore } from '../store/AppStore';
@@ -141,9 +142,9 @@ function Camera({ onPhoto }: { onPhoto: (p: Photo) => void }) {
           <>
             <Icon name="camera" size={44} color="#ffffff" />
             <T color="#ffffff" style={{ textAlign: 'center' }}>
-              {'약 포장을 찍으려면 카메라 사용을 허용해 주세요.\n앨범에 있는 사진으로도 찾을 수 있어요.'}
+              {EMBEDDED ? '이 화면에서는 카메라를 쓸 수 없어요.\n아래 앨범 버튼으로 사진을 골라 주세요.' : '약 포장을 찍으려면 카메라 사용을 허용해 주세요.\n앨범에 있는 사진으로도 찾을 수 있어요.'}
             </T>
-            {permission.canAskAgain ? (
+            {EMBEDDED ? null : permission.canAskAgain ? (
               <View style={{ alignItems: 'center' }}>
                 <Button label="카메라 허용하기" onPress={requestPermission} />
               </View>

@@ -257,12 +257,12 @@ EXPO_PUBLIC_API_BASE_URL=http://localhost:8811
 
 `POST /api/v1/medicines/recognize`
 
-요청: `{ "image_base64": "<JPEG base64>", "mime_type": "image/jpeg" }` (앱이 긴 변 1280px로 줄여서 보냄)
+요청: 파일 첨부(`multipart/form-data`), 필드 이름 `file`. JPEG·PNG·WebP, 10MB 이하 (앱은 긴 변 1280px JPEG로 줄여서 보냄)
 
 응답: `{ "recognized_names": ["타이레놀정 500mg"], "items": [{ "item_seq", "item_name", "entp_name", "item_image" }] }`
 
 - Gemini는 포장에 적힌 제품명만 읽고, 약 정보는 DB에서 찾는다. DB에 없는 약은 `items: []` (200).
-- 사진은 서버에 저장하지 않는다. 새로 설치할 패키지·DB 변경·환경변수는 없다 (기존 `GEMINI_API_KEY` 사용).
-- 오류: 400 사진을 읽을 수 없음 / 422 형식 오류 / 502 AI 호출 실패
+- 사진은 서버에 저장하지 않는다. 파일 첨부용 패키지 설치가 필요하다: `python -m pip install -r requirements.txt` (python-multipart). DB 변경·환경변수 추가는 없다.
+- 오류: 400 빈 파일 / 413 10MB 초과 / 415 지원하지 않는 형식 / 422 파일 없음 / 502 AI 호출 실패
 - [ ] 파트너 서버에서 `python -m pytest` 통과 확인
 - [ ] 실제 약 포장 사진으로 확인

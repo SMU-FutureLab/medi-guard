@@ -37,7 +37,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
+      // 파일 첨부(FormData)는 fetch가 Content-Type과 구분 문자열을 직접 정해야 한다
+      headers: { ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...init?.headers },
     });
   } catch {
     throw new ApiError('서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.');
@@ -55,8 +56,18 @@ export interface MediGuardApi {
   explainDrug(id: string): Promise<SectionExplanation[]>;
   ask(id: string, question: string): Promise<AskResponse>;
   checkInteractions(drugIds: string[]): Promise<InteractionResult>;
-  /** 약 포장 사진(JPEG, base64)에서 이름을 읽어 의약품을 찾는다 */
+  /** 약 포장 사진(JPEG)에서 이름을 읽어 의약품을 찾는다. 서버에는 파일 첨부로 보낸다 */
   recognizePhoto(jpegBase64: string): Promise<PhotoMatch>;
+}
+
+/** 사진을 파일 첨부 형식(multipart/form-data, 필드 이름 file)으로 만든다 */
+function photoForm(jpegBase64: string): FormData {
+  const bytes = Uint8Array.from(atob(jpegBase64), (ch) => ch.charCodeAt(0));
+  const form = new FormData();
+  if (Platform.OS === 'web') form.append('file', new Blob([bytes], { type: 'image/jpeg' }), 'photo.jpg');
+  // 휴대폰: Expo의 fetch는 bytes()가 있는 객체를 파일로 보낸다 (Blob을 바이트로 만드는 건 지원하지 않음)
+  else form.append('file', { name: 'photo.jpg', type: 'image/jpeg', bytes: async () => bytes } as unknown as Blob);
+  return form;
 }
 
 /** 백엔드 질문 API (POST /api/v1/explanations) */
@@ -98,7 +109,7 @@ const realApi: MediGuardApi = {
     try {
       const res = await request<BeRecognizeResponse>('/api/v1/medicines/recognize', {
         method: 'POST',
-        body: JSON.stringify({ image_base64: jpegBase64, mime_type: 'image/jpeg' }),
+        body: photoForm(jpegBase64),
       });
       return { names: res.recognized_names, drugs: res.items.map(toDrugSummary) };
     } catch (e) {

@@ -2,6 +2,7 @@
 import html2canvas from 'html2canvas-pro';
 import type { ComponentRef, RefObject } from 'react';
 import type { View } from 'react-native';
+import { EMBEDDED } from './embedded';
 
 export type ExportAction = 'save' | 'share' | 'print';
 
@@ -14,10 +15,23 @@ const canShareFiles = (() => {
   }
 })();
 
-export const EXPORT_ACTIONS: ExportAction[] = canShareFiles ? ['save', 'share', 'print'] : ['save', 'print'];
+export const EXPORT_ACTIONS: ExportAction[] = EMBEDDED ? ['save'] : canShareFiles ? ['save', 'share', 'print'] : ['save', 'print'];
 
-export async function exportPoster(ref: RefObject<ComponentRef<typeof View> | null>, action: ExportAction, title: string) {
-  const canvas = await html2canvas(ref.current as unknown as HTMLElement, { scale: 3, useCORS: true, backgroundColor: '#ffffff' });
+/** 파일로 저장할 수 없는 환경이면 이미지 주소를 돌려준다 → 화면에 띄워서 길게 눌러 저장 */
+export async function exportPoster(ref: RefObject<ComponentRef<typeof View> | null>, action: ExportAction, title: string): Promise<string | undefined> {
+  const canvas = await html2canvas(ref.current as unknown as HTMLElement, {
+    scale: 3,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    // 사진 주소가 상대 경로면 복사본에서 못 찾을 수 있어서 절대 주소로 바꾼다
+    onclone: (_doc, el) => {
+      for (const node of el.querySelectorAll<HTMLElement>('[style*="background-image"]')) {
+        const url = node.style.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/)?.[1];
+        if (url) node.style.backgroundImage = `url("${new URL(url, document.baseURI).href}")`;
+      }
+    },
+  });
+  if (EMBEDDED) return canvas.toDataURL('image/png');
   const blob = await new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('toBlob'))), 'image/png'));
 
   if (action === 'share') {
