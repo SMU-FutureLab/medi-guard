@@ -47,6 +47,26 @@ class TestRead(unittest.TestCase):
     def test_names(self):
         self.assertEqual(self.read('["게보린정", " 게보린정 ", ""]'), ["게보린정"])
 
+    def test_client_stays_open_during_request(self):
+        # 실제 Gemini 클라이언트는 변수에 담아 두지 않으면 요청 전에 정리되면서 연결이 닫힌다
+        class Models:
+            closed = False
+
+            def generate_content(self, **_):
+                if self.closed:
+                    raise RuntimeError("the client has been closed")
+                return Mock(text='["게보린정"]')
+
+        class Client:
+            def __init__(self):
+                self.models = Models()
+
+            def __del__(self):
+                self.models.closed = True
+
+        with patch("services.photo_service.get_gemini_client", side_effect=lambda: Client()):
+            self.assertEqual(read_product_names(b"x", "image/jpeg"), ["게보린정"])
+
     def test_broken_answer(self):
         self.assertEqual(self.read("읽을 수 없습니다"), [])
         self.assertEqual(self.read(None), [])

@@ -33,7 +33,9 @@ PROMPT = """
 
 def read_product_names(image: bytes, mime_type: str) -> list[str]:
     """사진에 적힌 제품명 목록 (확실한 것부터, 최대 3개)."""
-    response = get_gemini_client().models.generate_content(
+    # 클라이언트를 변수에 담아 두어야 한다. 바로 이어서 호출하면 요청 전에 연결이 닫힌다.
+    client = get_gemini_client()
+    response = client.models.generate_content(
         model=GEMINI_MODEL,
         contents=[types.Part.from_bytes(data=image, mime_type=mime_type), PROMPT],
         config=types.GenerateContentConfig(
