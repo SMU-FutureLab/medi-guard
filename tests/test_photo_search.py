@@ -1,4 +1,3 @@
-import base64
 import unittest
 from unittest.mock import Mock, patch
 
@@ -8,7 +7,6 @@ from main import app
 from services.photo_service import find_medicines, read_product_names, search_keywords
 
 URL = "/api/v1/medicines/recognize"
-IMAGE = base64.b64encode(b"fake-jpeg").decode()
 TYLENOL = {"item_seq": "1", "item_name": "타이레놀정500밀리그람(아세트아미노펜)", "entp_name": None, "item_image": None}
 TYLENOL_160 = {"item_seq": "2", "item_name": "어린이타이레놀정160밀리그램", "entp_name": None, "item_image": None}
 
@@ -59,21 +57,29 @@ class TestAPI(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
 
+    def post(self, data=b"fake-jpeg", content_type="image/jpeg"):
+        return self.client.post(URL, files={"file": ("photo.jpg", data, content_type)})
+
     @patch("routers.medicine.recognize_medicine")
     def test_ok(self, mock_recognize):
         mock_recognize.return_value = {"recognized_names": ["타이레놀정"], "items": [TYLENOL]}
-        res = self.client.post(URL, json={"image_base64": IMAGE, "mime_type": "image/jpeg"})
+        res = self.post()
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["items"][0]["item_seq"], "1")
         mock_recognize.assert_called_once_with(b"fake-jpeg", "image/jpeg")
 
-    def test_bad_input(self):
-        self.assertEqual(self.client.post(URL, json={"image_base64": "%%%", "mime_type": "image/jpeg"}).status_code, 400)
-        self.assertEqual(self.client.post(URL, json={"image_base64": IMAGE, "mime_type": "text/html"}).status_code, 422)
+    @patch("routers.medicine.recognize_medicine")
+    def test_bad_input(self, mock_recognize):
+        self.assertEqual(self.client.post(URL).status_code, 422)
+        self.assertEqual(self.post(data=b"").status_code, 400)
+        self.assertEqual(self.post(content_type="text/html").status_code, 415)
+        with patch("routers.medicine.MAX_PHOTO_BYTES", 4):
+            self.assertEqual(self.post().status_code, 413)
+        mock_recognize.assert_not_called()
 
     @patch("routers.medicine.recognize_medicine", side_effect=RuntimeError)
     def test_ai_failure(self, _):
-        self.assertEqual(self.client.post(URL, json={"image_base64": IMAGE, "mime_type": "image/jpeg"}).status_code, 502)
+        self.assertEqual(self.post().status_code, 502)
 
 
 if __name__ == "__main__":

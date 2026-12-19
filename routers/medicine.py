@@ -1,11 +1,7 @@
 
-import base64
-import binascii
 import logging
-from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
 from services.medicine_service import (
     search_medicines,
@@ -43,22 +39,24 @@ def get_medicines(
         )
 
 
-class PhotoRequest(BaseModel):
-    # 앱이 긴 변 1280px JPEG로 줄여서 보내므로 보통 1MB 이하. 넉넉히 8MB(base64)까지 받는다
-    image_base64: str = Field(..., min_length=1, max_length=8_000_000, description="약 포장 사진 (base64)")
-    mime_type: Literal["image/jpeg", "image/png", "image/webp"] = "image/jpeg"
+PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 
 @router.post("/recognize")
-def recognize_photo(body: PhotoRequest):
+def recognize_photo(file: UploadFile = File(..., description="약 포장 사진 (JPEG, PNG, WebP / 10MB 이하)")):
     """사진에서 제품명을 읽어 의약품 후보를 찾는다. 못 찾으면 items가 빈 목록이다."""
-    try:
-        image = base64.b64decode(body.image_base64, validate=True)
-    except (binascii.Error, ValueError):
-        raise HTTPException(status_code=400, detail="사진을 읽을 수 없습니다.")
+    if file.content_type not in PHOTO_TYPES:
+        raise HTTPException(status_code=415, detail="JPEG, PNG, WebP 사진만 사용할 수 있습니다.")
+
+    image = file.file.read(MAX_PHOTO_BYTES + 1)
+    if not image:
+        raise HTTPException(status_code=400, detail="사진 파일이 비어 있습니다.")
+    if len(image) > MAX_PHOTO_BYTES:
+        raise HTTPException(status_code=413, detail="사진은 10MB 이하만 사용할 수 있습니다.")
 
     try:
-        return recognize_medicine(image, body.mime_type)
+        return recognize_medicine(image, file.content_type)
 
     except Exception:
         logger.exception("사진 인식 실패")
