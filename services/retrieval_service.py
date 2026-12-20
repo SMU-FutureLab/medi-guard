@@ -42,7 +42,13 @@ def detect_question_intent(question: str) -> str:
         "CAUTION": ["주의사항", "주의해야", "주의할 점", "주의"],
         "EFFICACY": ["효능", "효과", "어떤 약", "무슨 약", "약인가요", "약인지",
                     "무엇인가요", "무엇인지", "어디에 사용하는지", "어떤 증상",
-                    "어떤 증상에 사용하는", "사용하는 약", "치료하는"]
+                    "어떤 증상에 사용하는", "사용하는 약", "치료하는"],
+        # 나이·몸 상태를 묻는 질문. 약 이름에도 '어린이'가 들어가므로 다른 의도를 모두 확인한 뒤 마지막에 본다.
+        # '아이'만 쓰면 '아이부프로펜'도 걸리므로 조사까지 함께 적는다.
+        "PERSON": ["노약자", "고령", "노인", "어르신", "할머니", "할아버지", "부모님",
+                   "어린이", "소아", "영아", "유아", "아기", "청소년",
+                   "아이가", "아이는", "아이도", "아이에게", "아이한테",
+                   "신장", "콩팥", "당뇨", "고혈압"]
     }
 
     for intent, keywords in intent_keywords.items():
@@ -61,7 +67,9 @@ def get_field_priority(intent: str) -> list[str]:
         "CAUTION": ["atpnQesitm", "atpnWarnQesitm"],
         "INTERACTION": ["intrcQesitm"],
         "SIDE_EFFECT": ["seQesitm"],
-        "STORAGE": ["depositMethodQesitm"]
+        "STORAGE": ["depositMethodQesitm"],
+        # 나이별 용법과 '상의해야 하는 사람'이 여러 항목에 나뉘어 있다
+        "PERSON": ["useMethodQesitm", "atpnWarnQesitm", "atpnQesitm"]
     }
 
     return priorities.get(intent, [])
@@ -81,6 +89,10 @@ def search_relevant_chunks(
     # 1. 질문 의도 먼저 분류
     intent = detect_question_intent(question)
     priority_fields = get_field_priority(intent)
+
+    # 세 항목을 함께 찾으므로, 뒤쪽 주의사항이 잘리지 않게 넉넉히 가져온다
+    if intent == "PERSON":
+        limit = max(limit, 10)
 
     # 2. 질문 의도가 명확하면 해당 공식 정보 항목을 직접 검색
     if priority_fields:
