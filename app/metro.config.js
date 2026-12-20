@@ -31,6 +31,17 @@ if (backend) {
     enhanceMiddleware: (middleware, server) => {
       const base = previous ? previous(middleware, server) : middleware;
       return (req, res, next) => {
+        // 식약처 약 사진: 다른 사이트에서 이미지로 저장하는 것을 막아 두어서(CORS) 개발 서버가 대신 받아 준다
+        const photo = req.url?.match(/^\/drug-photo\/([\w-]+)$/);
+        if (photo) {
+          const up = https.get(`https://nedrug.mfds.go.kr/pbp/cmn/itemImageDownload/${photo[1]}`, (r) => {
+            res.writeHead(r.statusCode ?? 502, { 'Content-Type': r.headers['content-type'] ?? 'image/jpeg' });
+            r.pipe(res);
+          });
+          up.setTimeout(15_000, () => up.destroy(new Error('응답 시간 초과')));
+          up.on('error', () => (res.headersSent ? res.destroy() : res.writeHead(502).end()));
+          return;
+        }
         if (!req.url || !req.url.startsWith('/api/')) return base(req, res, next);
 
         const upstream = client.request(
@@ -47,7 +58,12 @@ if (backend) {
             r.pipe(res);
           },
         );
+        // AI 설명은 오래 걸릴 수 있어 넉넉히 기다리되, 응답이 없으면 끝낸다
+        upstream.setTimeout(60_000, () => upstream.destroy(new Error('응답 시간 초과')));
+        // 화면을 나가면 백엔드 요청도 함께 끊는다
+        res.on('close', () => upstream.destroy());
         upstream.on('error', (e) => {
+          if (res.headersSent || res.destroyed) return res.destroy();
           res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ detail: `백엔드 서버(${target.host})에 연결할 수 없어요. 서버가 켜져 있는지 확인해 주세요.`, cause: e.message }));
         });

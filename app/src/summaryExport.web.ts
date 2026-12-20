@@ -17,6 +17,10 @@ const canShareFiles = (() => {
 
 export const EXPORT_ACTIONS: ExportAction[] = EMBEDDED ? ['save'] : canShareFiles ? ['save', 'share', 'print'] : ['save', 'print'];
 
+/** 식약처 사진은 다른 사이트에서 이미지로 저장할 수 없어서, 개발 서버가 대신 받은 사진을 쓴다 (metro.config.js) */
+const sameOrigin = (url: string) =>
+  __DEV__ ? url.replace(/^https:\/\/nedrug\.mfds\.go\.kr\/pbp\/cmn\/itemImageDownload\/([\w-]+)$/, '/drug-photo/$1') : url;
+
 /** 파일로 저장할 수 없는 환경이면 이미지 주소를 돌려준다 → 화면에 띄워서 길게 눌러 저장 */
 export async function exportPoster(ref: RefObject<ComponentRef<typeof View> | null>, action: ExportAction, title: string): Promise<string | undefined> {
   const canvas = await html2canvas(ref.current as unknown as HTMLElement, {
@@ -27,7 +31,7 @@ export async function exportPoster(ref: RefObject<ComponentRef<typeof View> | nu
     onclone: (_doc, el) => {
       for (const node of el.querySelectorAll<HTMLElement>('[style*="background-image"]')) {
         const url = node.style.backgroundImage.match(/^url\(["']?(.+?)["']?\)$/)?.[1];
-        if (url) node.style.backgroundImage = `url("${new URL(url, document.baseURI).href}")`;
+        if (url) node.style.backgroundImage = `url("${new URL(sameOrigin(url), document.baseURI).href}")`;
       }
     },
   });
